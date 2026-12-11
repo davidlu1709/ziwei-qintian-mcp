@@ -1,52 +1,40 @@
 {
   "name": "ziwei-mcp",
-  "version": "1.0.4",
-  "description": "紫微斗数 MCP (Ziwei Doushu Model Context Protocol) - 基于 MCP 协议的紫微斗数命理分析工具",
+  "version": "2.0.0",
+  "description": "基于 iztro 引擎的紫微斗数 MCP 服务器与命令行工具（精准本命盘、运限盘、三方四正、飞星四化、双盘对照与传统 SVG 命盘图）",
   "main": "src/index.js",
   "type": "commonjs",
+  "bin": {
+    "ziwei-mcp": "src/index.js",
+    "ziwei": "src/cli.js"
+  },
   "scripts": {
     "start": "node src/index.js",
+    "cli": "node src/cli.js",
     "dev": "node --inspect src/index.js",
-    "test": "echo \"No tests specified\" && exit 0",
-    "lint": "eslint src/**/*.js",
-    "format": "prettier --write src/**/*.js",
-    "prepublishOnly": "npm run lint && npm run test",
-    "prepack": "npm run format",
-    "publish:dry": "npm publish --dry-run"
+    "test": "node --test test/*.test.js",
+    "lint": "eslint src/**/*.js test/**/*.js",
+    "format": "prettier --write src/**/*.js test/**/*.js"
   },
   "keywords": [
     "ziwei",
     "doushu",
+    "iztro",
     "astrology",
     "mcp",
     "model-context-protocol",
     "chinese-astrology"
   ],
-  "author": {
-    "name": "siwuxie",
-    "email": "3488909960@qq.com"
-  },
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/SiwuXue/ziwei-mcp.git"
-  },
-  "homepage": "https://github.com/SiwuXue/ziwei-mcp#readme",
-  "bugs": {
-    "url": "https://github.com/SiwuXue/ziwei-mcp/issues"
-  },
   "files": [
     "src/",
-    "config/",
+    "skills/",
     "README.md",
     "package.json"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.4.0",
-    "date-fns": "^2.30.0",
-    "lunar-javascript": "^1.6.12",
-    "sqlite3": "^5.1.7",
-    "uuid": "^11.1.0",
+    "iztro": "^2.6.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {

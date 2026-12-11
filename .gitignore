@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Local generated charts (avoid leaking personal birth charts)
+*.svg
+
+# OS & editor & local tool metadata
+.DS_Store
+.vscode/
+.promptx/
+data/
+*.log
+npm-debug.log*

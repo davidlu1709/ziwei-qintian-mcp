@@ -1,322 +1,136 @@
-# 紫微斗数 MCP 服务器
+# 紫微斗数 MCP + 钦天四化 Skill 一体化套件
 
-一个基于 Model Context Protocol (MCP) 的专业紫微斗数命理分析服务器，提供完整的命盘生成、解读、分析和可视化功能。支持传统紫微斗数算法，集成现代数据持久化和可视化技术。
+基于开源紫微斗数排盘引擎 [`iztro`](https://github.com/SylarLong/iztro) 构建的 **MCP（Model Context Protocol）排盘服务、独立 CLI 工具、钦天四化 4×4 SVG 命盘渲染器** 与 **钦天四化解读 Skill** 一体化整合版本。
 
-## 🌟 功能特点
+- **精准计算（MCP / CLI）**：本命盘、运限盘（大限/小限/流年/流月/流日/流时）、三方四正、夹宫、宫干飞星四化、本宫自化与对宫视同自化、双盘合盘对照，零硬编码、零随机打分。
+- **钦天四化 4×4 传统命盘图（SVG）**：固定默认大字高清布局，内置 ABCD 四化能量标识、方格内离心向外箭头与向心指对宫箭头、中宫醒目来因宫。
+- **方法论解读（Skill）**：内置 `skills/qintian-sihua/`，包含 13 篇钦天四化方法论参考文档与十天干四化曜表，直接联动 `ziwei-doushu` MCP 自动排盘并给出可追溯的结构化解读。
 
-### 核心功能
-- 🔮 **命盘生成**: 基于农历算法生成完整的紫微斗数命盘
-- 📖 **命盘解读**: 提供详细的命盘分析和专业解释
-- 🌟 **运势分析**: 分析当前和未来的运势走向
-- 💕 **合婚分析**: 双人命盘合婚配对分析
-- 📅 **择日功能**: 根据命盘选择吉日良辰
-- 🤖 **AI智能解盘**: 结合传统命理与现代AI技术
+---
 
-### 可视化功能
-- 🎨 **命盘图像**: 生成多种样式的可视化命盘图表
-- 📊 **数据可视化**: 支持SVG、PNG、HTML多种格式输出
-- 🎭 **主题定制**: 传统、现代、彩色、单色等多种配色方案
+## 目录结构
 
-### 专业分析
-- ⭐ **星曜信息**: 查询各个星曜的详细信息和影响
-- 🏠 **宫位分析**: 获取十二宫位的含义和深度分析
-- 📈 **人生时间轴**: 大运流年详细分析
-- 👥 **人际关系**: 家庭、朋友、事业关系分析
-- 💼 **职业指导**: 职业发展和决策支持
-- 🏥 **健康分析**: 健康趋势和养生建议
-- 🎓 **教育指导**: 学习能力和教育规划
+```text
+.
+├── src/
+│   ├── index.js               # MCP Server 入口（Stdio Transport）
+│   ├── cli.js                 # 独立命令行工具
+│   ├── core/
+│   │   ├── engine.js          # 基于 iztro 的核心排盘 / 运限 / 飞星 / 合盘引擎
+│   │   ├── formatter.js       # Markdown 格式化输出
+│   │   └── svg-renderer.js    # 4×4 传统命盘 SVG 渲染器（钦天四化默认样式）
+│   └── mcp/
+│       ├── server.js          # MCP 工具调度
+│       └── schemas.js         # MCP 工具 JSON Schema 定义
+├── skills/
+│   └── qintian-sihua/         # 钦天四化紫微斗数解读 Skill（含 17 篇 references）
+├── test/
+│   └── engine.test.js         # 12 项核心规则、SVG 渲染、CLI 与 MCP 端到端测试
+├── package.json
+└── README.md
+```
 
-## 📦 安装
+---
 
-### 环境要求
-- Node.js 18.0+
-- npm 8.0+
-- SQLite 3.0+
+## 核心特性
 
-### 安装依赖
+### 1. MCP 工具一览（`ziwei-doushu`）
+
+| 工具名 | 功能 |
+| --- | --- |
+| `generate_chart` | 生成本命盘（阳历/农历、闰月、早晚子时、全书/中州流派、天/地/人盘、自定义四化、完整十二宫星曜/亮度/生年四化/十二神/本宫自化/对宫视同自化/十二大限） |
+| `get_horoscope` | 查询指定日期的**大限、小限（虚岁）、流年、流月、流日、流时**落宫、叠宫映射、运限四化落宫、流曜分布，及可选十年流年/全年流月列表 |
+| `analyze_palace` | 查询任意宫位或星曜所在宫位的**三方四正、前后夹宫、空宫借星、本宫宫干飞星四化、他宫飞入四化**，支持本命及各层运限宫位 |
+| `compare_charts` | 双盘合盘对照：十二地支同宫叠宫、关键宫位互落、双方核心宫位宫干互飞四化 |
+| `render_chart_svg` | 渲染传统 4×4 方格紫微命盘 SVG（支持 `classic` / `paper` / `dark` 主题，可选叠加运限日期并导出文件） |
+
+### 2. 默认 4×4 命盘 SVG 视觉规范
+
+- **能量代码统一采用 ABCD**：`A = 禄（绿）`、`B = 权（红）`、`C = 科（蓝）`、`D = 忌（紫）`（实心方标为生年四化，空心圆标 + 箭头为自化）。
+- **方格内自化箭头**：
+  - **离心自化（本宫自化）**：在方格靠外缘位置绘制**向外**彩色矢量箭头 + 圆标 `A/B/C/D` + `20px` 粗体星名。
+  - **向心自化（对宫视同自化）**：在方格靠中宫内缘位置绘制**向内、沿几何连线直指对宫**的矢量箭头 + 圆标 `A/B/C/D` + `20px` 粗体星名。
+- **字号层级清晰**：
+  - 红色主星、蓝色辅星（左辅/右弼/文昌/文曲/天魁/天钺/禄存/天马）以及**擎羊、陀罗、天刑、天姚、地空、地劫**统一以 `28px` 粗体突出显示（亮度 `13px` 紧随其后）。
+  - 火星、铃星为 `18px`；第三层杂曜放大至 `16px`；空宫留白不写“空宫”二字。
+- **中宫摘要**：包含阳历/农历、四柱、命宫/身宫、青绿色粗体**来因宫（含所属宫位）**、生年四化 ABCD、图例说明及可选运限快照。
+
+### 3. 配套钦天四化解读 Skill（`skills/qintian-sihua/`）
+
+- 完整收录 13 篇钦天四化方法论（宫象星三合一、立太极、生年四化、飞宫四化、自化与视同自化、落宫解象、隐藏宫职、化忌六内六外、双象组合、寿元、单星论、平衡学、来因与姻缘）及十天干四化表、考证补全。
+- 提供出生年月日时与性别时，自动优先调用 `ziwei-doushu` MCP 精准排盘与飞星；也支持文字盘/排盘图双轨核对流程。
+
+---
+
+## 快速开始
+
+### 1. 安装依赖（Node.js >= 18）
 
 ```bash
+git clone https://github.com/davidlu1709/ziwei-qintian-mcp.git
+cd ziwei-qintian-mcp
 npm install
 ```
 
-## 🚀 使用方法
+### 2. 配置 MCP Server
 
-### 启动服务器
-
-```bash
-# 开发模式
-npm run dev
-
-# 生产模式
-npm start
-```
-
-### 客户端配置 (stdio)
-
-如果您使用支持MCP的客户端（如Claude Desktop），可以通过stdio方式连接到本服务：
-
-#### Claude Desktop配置
-
-在Claude Desktop的配置文件中添加以下配置：
+在你的 AI 客户端（Antigravity / Claude Desktop / Cursor / Claude Code 等）的 MCP 配置中加入：
 
 ```json
 {
   "mcpServers": {
     "ziwei-doushu": {
-      "command": "npx",
-      "args": ["-y","ziwei-mcp"]
+      "command": "node",
+      "args": ["/path/to/ziwei-qintian-mcp/src/index.js"]
     }
   }
 }
 ```
 
+> 请将 `/path/to/ziwei-qintian-mcp/src/index.js` 替换为你本机实际的项目绝对路径。
 
-## 📚 API 文档
+### 3. 安装钦天四化 Skill
 
-### 核心工具
-
-#### 1. generate_chart - 生成命盘
-生成完整的紫微斗数命盘
-
-**参数:**
-- `name` (string): 姓名
-- `birthDate` (string): 出生日期 (YYYY-MM-DD)
-- `birthTime` (string): 出生时间 (HH:MM)
-- `gender` (string): 性别 (male/female)
-- `location` (object): 出生地点
-  - `province` (string): 省份
-  - `city` (string): 城市
-  - `longitude` (number): 经度
-  - `latitude` (number): 纬度
-- `timezone` (string): 时区 (默认: Asia/Shanghai)
-- `calendar` (string): 历法 (solar/lunar，默认: solar)
-
-#### 2. interpret_chart - 命盘解读
-提供详细的命盘分析和解释
-
-**参数:**
-- `chartId` (string): 命盘ID
-- `aspects` (array): 解读方面
-  - personality: 性格特质
-  - career: 事业发展
-  - wealth: 财富运势
-  - relationships: 感情关系
-  - health: 健康状况
-  - family: 家庭关系
-- `detailLevel` (string): 详细程度 (basic/detailed/comprehensive)
-
-#### 3. analyze_fortune - 运势分析
-分析特定时期的运势走向
-
-**参数:**
-- `chartId` (string): 命盘ID
-- `period` (string): 分析周期 (current_year/next_year/decade/custom)
-- `startDate` (string): 开始日期 (YYYY-MM-DD)
-- `endDate` (string): 结束日期 (YYYY-MM-DD)
-- `aspects` (array): 分析方面
-
-#### 4. analyze_compatibility - 合婚分析
-双人命盘合婚配对分析
-
-**参数:**
-- `chart1Id` (string): 第一人命盘ID
-- `chart2Id` (string): 第二人命盘ID
-- `analysisType` (string): 分析类型 (marriage/business/friendship)
-- `aspects` (array): 分析维度
-
-#### 5. select_auspicious_date - 择日功能
-根据命盘选择吉日良辰
-
-**参数:**
-- `chartId` (string): 命盘ID
-- `eventType` (string): 事件类型
-- `dateRange` (object): 日期范围
-- `preferences` (object): 偏好设置
-
-### 可视化工具
-
-#### 6. generate_visualization - 生成可视化图表
-生成命盘可视化图表，支持多种样式和格式
-
-**参数:**
-- `chartId` (string): 命盘ID
-- `visualizationType` (string): 可视化类型
-  - traditional_chart: 传统命盘
-  - modern_wheel: 现代轮盘
-  - palace_grid: 宫位网格
-  - star_map: 星曜地图
-- `includeElements` (array): 包含元素
-- `colorScheme` (string): 配色方案
-- `outputFormat` (string): 输出格式 (svg/png/html)
-
-### 专业分析工具
-
-#### 7. analyze_life_timeline - 人生时间轴分析
-分析人生时间轴，包括大运流年详细分析
-
-#### 8. analyze_relationships - 人际关系分析
-分析人际关系，包括家庭、朋友、同事等
-
-#### 9. career_guidance - 职业发展指导
-职业发展指导和决策支持
-
-#### 10. health_analysis - 健康分析
-健康分析和养生建议
-
-#### 11. educational_guidance - 教育指导
-教育和学习指导
-
-## 🛠️ 开发指南
-
-### 开发环境设置
+将仓库中的 `skills/qintian-sihua` 目录复制到你的 Agent 技能目录即可：
 
 ```bash
-# 进入项目目录
-cd 紫微斗数
+# 例如 Antigravity / Gemini Agent
+cp -R skills/qintian-sihua ~/.gemini/config/skills/qintian-sihua
 
-# 安装依赖
-npm install
-
-# 启动MCP服务器
-npm start
-
-# 或启动开发模式
-npm run dev
+# 或 WorkBuddy / 其他兼容 SKILL.md 的客户端
+cp -R skills/qintian-sihua ~/.workbuddy/skills/qintian-sihua
 ```
 
-### 可用脚本
+### 4. 独立 CLI 用法（不依赖 MCP）
 
 ```bash
-npm start      # 启动MCP服务器
-npm run dev    # 启动开发模式（带调试）
-npm test       # 运行基础测试
-npm run lint   # ESLint代码检查
-npm run format # Prettier代码格式化
+# 排本命盘（默认输出易读 Markdown，加 --json 输出结构化 JSON）
+node src/cli.js chart --date 2000-08-16 --time 04:00 --gender 男
+
+# 农历 + 中州派排盘
+node src/cli.js chart --date 2000-07-17 --time 寅时 --gender 男 --lunar --school zhongzhou
+
+# 查大限/流年/流月运限
+node src/cli.js horoscope --date 1995-05-12 --time 14:30 --gender 女 --target 2026-12-11 --yearly --monthly
+
+# 查指定宫位三方四正与宫干飞星四化
+node src/cli.js palace --date 1995-05-12 --time 14:30 --gender 女 --palace 夫妻
+
+# 导出默认大字版 4×4 钦天四化风格 SVG 命盘图（支持 classic / paper / dark）
+node src/cli.js svg --date 1968-11-29 --time 丑时 --gender 男 --out ./chart.svg --theme classic
 ```
 
-### 代码规范
+### 5. 运行测试与代码检查
 
-- 使用 ESLint 进行代码检查
-- 使用 Prettier 进行代码格式化
-- 遵循 CommonJS 模块规范
-- 支持 Node.js 18.0+ 版本
-
-## 🔧 配置说明
-
-### 配置文件
-
-项目使用以下配置文件：
-
-- `config/sqlite-config.js` - SQLite数据库配置
-- `config/persistence-config.js` - 数据持久化配置
-- `package.json` - 项目依赖和脚本配置
-
-### 数据库配置
-
-项目使用 SQLite 作为数据存储，配置文件位于 `config/sqlite-config.js`。
-
-## 📖 使用示例
-
-### 生成命盘示例
-
-```javascript
-// 通过MCP调用
-const chart = await mcpClient.callTool('generate_chart', {
-  name: '张三',
-  birthDate: '1990-01-01',
-  birthTime: '08:30',
-  gender: 'male',
-  location: {
-    province: '北京市',
-    city: '北京市',
-    longitude: 116.4074,
-    latitude: 39.9042
-  }
-});
+```bash
+npm test
+npm run lint
 ```
-
-### 命盘解读示例
-
-```javascript
-const interpretation = await mcpClient.callTool('interpret_chart', {
-  chartId: chart.id,
-  aspects: ['personality', 'career', 'wealth'],
-  detailLevel: 'detailed'
-});
-```
-
-## 🤝 贡献指南
-
-1. Fork 项目
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 打开 Pull Request
-
-### 提交规范
-
-```
-feat: 新功能
-fix: 修复bug
-docs: 文档更新
-style: 代码格式调整
-refactor: 代码重构
-test: 测试相关
-chore: 构建过程或辅助工具的变动
-```
-
-## 📄 许可证
-
-本项目采用 MIT 许可证。
-
-## 🆘 支持与反馈
-
-- 📚 详细文档: [紫微斗数MCP开发文档](./紫微斗数MCP开发文档.md)
-- 📋 SQLite部署: [SQLite部署指南](./SQLite部署指南.md)
-- 🎨 SVG生成: [SVG生成器使用指南](./SVG生成器使用指南.md)
-
-## 🔗 相关链接
-
-- [Model Context Protocol](https://modelcontextprotocol.io/)
-- [Claude Desktop](https://claude.ai/desktop)
-- [lunar-javascript库](https://github.com/6tail/lunar-javascript) - 农历转换核心库
 
 ---
 
-**注意**: 本项目仅供学习和研究使用，命理分析结果仅供参考，不应作为人生重大决策的唯一依据。
+## 致谢与免责声明
 
-## 📋 更新日志
-
-### v1.0.0 (2024-01-01)
-- ✨ 初始版本发布
-- 🔮 实现基础命盘生成功能
-- 📖 支持命盘解读和运势分析
-- 🎨 添加SVG图像生成
-- 💾 集成SQLite数据持久化
-- 🤖 支持AI智能解盘
-- 💕 添加合婚分析功能
-- 📅 实现择日功能
-
-## ❓ 常见问题
-
-**Q: 为什么生成的命盘与其他软件不同？**
-A: 不同的紫微斗数软件可能使用不同的算法和参数，本服务基于传统算法实现，结果可能存在差异。
-
-**Q: 支持哪些地区的时区？**
-A: 支持全球主要时区，默认使用Asia/Shanghai（北京时间）。
-
-**Q: 数据会保存多长时间？**
-A: 目前数据会永久保存在本地SQLite数据库中，您可以手动清理不需要的数据。
-
-**Q: 如何获得更准确的分析结果？**
-A: 请确保输入准确的出生日期、时间和地点信息，时间精确到分钟级别。
-
-## 🔧 技术支持
-
-如遇到技术问题，请提供以下信息：
-1. 错误信息和错误代码
-2. 输入的参数信息
-3. 操作系统和Node.js版本
-4. 详细的操作步骤
-
-解释数据
+- 核心排盘引擎基于开源项目 [`iztro`](https://github.com/SylarLong/iztro)（MIT License）。
+- 项目初始结构参考自 [`SiwuXue/ziwei-mcp`](https://github.com/SiwuXue/ziwei-mcp)（MIT License），本版本基于 `iztro` v2 进行了核心引擎重构、钦天四化 4×4 SVG 渲染升级以及 `qintian-sihua` Skill 联动整合。
+- `skills/qintian-sihua` 方法论整理参考自许铨仁《钦天四化紫微斗数基础》等传统命理资料，仅作传统文化学习与个人反思参考。本体系属于传统命理/象征解释系统，未经现代科学实证，**不作为婚姻、创业、健康、医疗等重大决策的唯一依据**。
