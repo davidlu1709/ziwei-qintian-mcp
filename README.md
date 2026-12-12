@@ -1,10 +1,12 @@
-# 紫微斗数 MCP + 钦天四化 Skill 一体化套件
+# 紫微斗数 MCP + 钦天四化 & 八字双轨互证 Skill 一体化套件
 
-基于开源紫微斗数排盘引擎 [`iztro`](https://github.com/SylarLong/iztro) 构建的 **MCP（Model Context Protocol）排盘服务、独立 CLI 工具、钦天四化 4×4 SVG 命盘渲染器** 与 **钦天四化解读 Skill** 一体化整合版本。
+基于开源紫微斗数排盘引擎 [`iztro`](https://github.com/SylarLong/iztro) 与历法引擎 `lunar-javascript` 构建的 **MCP（Model Context Protocol）排盘服务、独立 CLI 工具、钦天四化 4×4 SVG 命盘渲染器**，以及 **钦天四化解读 Skill**、**八字 × 紫微双轨互证解盘 Skill** 一体化整合版本。
 
 - **精准计算（MCP / CLI）**：本命盘、运限盘（大限/小限/流年/流月/流日/流时）、三方四正、夹宫、宫干飞星四化、本宫自化与对宫视同自化、双盘合盘对照，零硬编码、零随机打分。
 - **钦天四化 4×4 传统命盘图（SVG）**：固定默认大字高清布局，内置 ABCD 四化能量标识、方格内离心向外箭头与向心指对宫箭头、中宫醒目来因宫。
-- **方法论解读（Skill）**：内置 `skills/qintian-sihua/`，包含 13 篇钦天四化方法论参考文档与十天干四化曜表，直接联动 `ziwei-doushu` MCP 自动排盘并给出可追溯的结构化解读。
+- **方法论解读（双 Skill）**：
+  - `skills/qintian-sihua/`：13 篇钦天四化方法论参考文档与十天干四化曜表，直接联动 `ziwei-doushu` MCP 自动排盘并给出可追溯的结构化解读。
+  - `skills/bazi-ziwei-dual/`：子平八字（含内置 `lunar-javascript` 零心算排盘脚本）与钦天四化紫微斗数**双轨互证与三时辰定盘验盘**一体化技能。
 
 ---
 
@@ -23,7 +25,8 @@
 │       ├── server.js          # MCP 工具调度
 │       └── schemas.js         # MCP 工具 JSON Schema 定义
 ├── skills/
-│   └── qintian-sihua/         # 钦天四化紫微斗数解读 Skill（含 17 篇 references）
+│   ├── qintian-sihua/         # 钦天四化紫微斗数解读 Skill（含 17 篇 references）
+│   └── bazi-ziwei-dual/       # 八字 × 紫微双轨互证解盘 Skill（含 bazi_calc.js 脚本与 3 篇方法论/案例）
 ├── test/
 │   └── engine.test.js         # 12 项核心规则、SVG 渲染、CLI 与 MCP 端到端测试
 ├── package.json
@@ -60,6 +63,11 @@
 - 完整收录 13 篇钦天四化方法论（宫象星三合一、立太极、生年四化、飞宫四化、自化与视同自化、落宫解象、隐藏宫职、化忌六内六外、双象组合、寿元、单星论、平衡学、来因与姻缘）及十天干四化表、考证补全。
 - 提供出生年月日时与性别时，自动优先调用 `ziwei-doushu` MCP 精准排盘与飞星；也支持文字盘/排盘图双轨核对流程。
 
+### 4. 配套八字 × 紫微双轨互证 Skill（`skills/bazi-ziwei-dual/`）
+
+- **零心算八字引擎（`scripts/bazi_calc.js`）**：基于 `lunar-javascript` 精准输出四柱、藏干、十神、十二长生、纳音、旬空、精确起运月日与大运序列；内置**四墓库十神精准归类**（严分日主本命库 vs 财/官/印/食伤库），并自动扫描原局与流年的刑冲合害、三合半合、官杀混杂、岁运并临、交脱大运与落日空亡；支持 `--verify` 一键对比相邻三时辰。
+- **双轨互证方法论（`references/`）**：整合子平六步法（格局/调候/强根旺衰/四墓库燥湿变质/连绵大运方阵/辩证流年节奏）与钦天四化方法论，输出 `双轨强共振`、`互补立体`、`表象张力与消解` 三级合参结论及三时辰双轨验盘 SOP。
+
 ---
 
 ## 快速开始
@@ -89,16 +97,18 @@ npm install
 
 > 请将 `/path/to/ziwei-qintian-mcp/src/index.js` 替换为你本机实际的项目绝对路径。
 
-### 3. 安装钦天四化 Skill
+### 3. 安装配套 Skills（钦天四化 + 八字紫微双轨互证）
 
-将仓库中的 `skills/qintian-sihua` 目录复制到你的 Agent 技能目录即可：
+将仓库中的 `skills/qintian-sihua` 与 `skills/bazi-ziwei-dual` 复制到你的 Agent 技能目录即可：
 
 ```bash
 # 例如 Antigravity / Gemini Agent
 cp -R skills/qintian-sihua ~/.gemini/config/skills/qintian-sihua
+cp -R skills/bazi-ziwei-dual ~/.gemini/config/skills/bazi-ziwei-dual
 
 # 或 WorkBuddy / 其他兼容 SKILL.md 的客户端
 cp -R skills/qintian-sihua ~/.workbuddy/skills/qintian-sihua
+cp -R skills/bazi-ziwei-dual ~/.workbuddy/skills/bazi-ziwei-dual
 ```
 
 ### 4. 独立 CLI 用法（不依赖 MCP）
@@ -118,6 +128,10 @@ node src/cli.js palace --date 1995-05-12 --time 14:30 --gender 女 --palace 夫�
 
 # 导出默认大字版 4×4 钦天四化风格 SVG 命盘图（支持 classic / paper / dark）
 node src/cli.js svg --date 1968-11-29 --time 丑时 --gender 男 --out ./chart.svg --theme classic
+
+# 精准八字排盘 + 四墓库归类 + 重点流年岁运扫描（支持 --verify 对比相邻三时辰）
+node skills/bazi-ziwei-dual/scripts/bazi_calc.js --date 1963-02-17 --time 18:23 --gender 男 --years 2024,2026,2027,2028
+node skills/bazi-ziwei-dual/scripts/bazi_calc.js --date 1963-02-17 --time 18:23 --gender 男 --verify
 ```
 
 ### 5. 运行测试与代码检查
