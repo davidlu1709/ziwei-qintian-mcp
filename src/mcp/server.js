@@ -20,6 +20,11 @@ const {
   formatPalaceMarkdown,
 } = require("../core/formatter.js");
 const { renderChartSvg } = require("../core/svg-renderer.js");
+const {
+  searchNotes,
+  readNote,
+  saveAnalysisNote,
+} = require("../core/obsidian.js");
 
 function textResult(text) {
   return {
@@ -84,6 +89,18 @@ function dispatchTool(name, args = {}) {
         });
       }
       return textResult(rendered.svg);
+    }
+
+    case "search_notes": {
+      return jsonResult(searchNotes(args));
+    }
+
+    case "read_note": {
+      return jsonResult(readNote(args));
+    }
+
+    case "save_analysis_note": {
+      return jsonResult(saveAnalysisNote(args));
     }
 
     default:

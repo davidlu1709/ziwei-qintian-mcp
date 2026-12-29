@@ -270,6 +270,110 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: "search_notes",
+    description:
+      "检索本地 Obsidian 命理知识库（默认 baziwei 仓库，包含八字、紫微斗数、风水笔记）。支持关键词、分类、子目录与流派筛选；默认以钦天四化笔记优先排序（梁若瑜飞星、中州派老易、网络飞星等作为补充参考）。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "检索关键词（支持空格或逗号分隔多个词，如 廉贞 天刑 或 财库 自化忌）",
+        },
+        category: {
+          type: "string",
+          enum: ["all", "八字", "紫微斗数", "风水", "双轨解盘"],
+          default: "all",
+          description: "限定顶层分类（默认 all 全库检索）",
+        },
+        subfolder: {
+          type: "string",
+          description: "可选。按相对路径子串筛选（如 钦天门蔡明宏老师、中州派老易笔记、斗数人生、自测命例）",
+        },
+        lineage: {
+          type: "string",
+          description: "可选。按自动识别的流派标签筛选（如 钦天四化、飞星派、中州派、八字、玄空飞星）",
+        },
+        prioritizeQintian: {
+          type: "boolean",
+          default: true,
+          description: "是否默认优先提升钦天四化笔记排名（默认 true，其他流派仍会作为补充返回）",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 30,
+          default: 10,
+          description: "最多返回条数（默认 10，上限 30）",
+        },
+      },
+    },
+  },
+  {
+    name: "read_note",
+    description:
+      "只读读取本地 Obsidian 仓库中的单篇笔记正文与 YAML frontmatter（支持相对路径或 [[双向链接]] 形式）。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        relativePath: {
+          type: "string",
+          description: "笔记相对路径（如 紫微斗数/廉贞星.md 或 [[八字/八字学习笔记]]）",
+        },
+        maxChars: {
+          type: "integer",
+          minimum: 500,
+          maximum: 50000,
+          default: 12000,
+          description: "最大返回字符数（默认 12000，超出时截断并提示）",
+        },
+      },
+      required: ["relativePath"],
+    },
+  },
+  {
+    name: "save_analysis_note",
+    description:
+      "将新的双轨解盘报告与可选 SVG 命盘图写回本地 Obsidian 仓库（默认存入 双轨解盘/ 目录，SVG 存入 _assets/双轨解盘/ 并自动内嵌引用）。严格只新增文件，永不修改或覆盖已有笔记；若重名会自动追加序号。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: {
+          type: "string",
+          description: "新笔记标题（同时作为文件名，重名时自动追加 -2、-3）",
+        },
+        content: {
+          type: "string",
+          description: "Markdown 格式的解盘报告正文",
+        },
+        folder: {
+          type: "string",
+          default: "双轨解盘",
+          description: "保存目录（仓库内相对路径，默认 双轨解盘）",
+        },
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          description: "附加标签列表（会自动合并 双轨解盘、bazi-ziwei-dual）",
+        },
+        svgContent: {
+          type: "string",
+          description: "可选。直接传入 render_chart_svg 返回的 SVG 字符串",
+        },
+        svgSourcePath: {
+          type: "string",
+          description: "可选。传入本地已生成的 SVG 文件路径，自动复制入 _assets/双轨解盘/",
+        },
+        references: {
+          type: "array",
+          items: { type: "string" },
+          description: "可选。引用的仓库笔记相对路径或 [[双向链接]]，将附加为文末「参考笔记」",
+        },
+      },
+      required: ["title", "content"],
+    },
+  },
 ];
 
 module.exports = {

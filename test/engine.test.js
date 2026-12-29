@@ -332,7 +332,7 @@ test("默认 4×4 SVG 命盘：1968-11-29 丑时男（28px大号主辅与羊陀�
 test("MCP Server 工具注册与调度正常", () => {
   const server = createMcpServer();
   assert.ok(server);
-  assert.equal(TOOLS.length, 5);
+  assert.equal(TOOLS.length, 8);
 
   const res = dispatchTool("generate_chart", {
     gender: "男",
@@ -419,6 +419,9 @@ test("MCP Stdio 服务器端到端 JSON-RPC 通信（initialize + tools/list + t
       "analyze_palace",
       "compare_charts",
       "render_chart_svg",
+      "search_notes",
+      "read_note",
+      "save_analysis_note",
     ]);
 
     const callRes = await sendRequest(3, "tools/call", {

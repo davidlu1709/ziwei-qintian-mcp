@@ -14,6 +14,7 @@ tags: [bazi, ziwei-doushu, qintian-sihua, dual-verification, destiny, fortune]
   - 八字核心框架见 [`references/bazi-methodology.md`](./references/bazi-methodology.md)；
   - 紫微核心框架按需直接联动读取已有 `qintian-sihua` 技能的 13 篇方法论（`~/.gemini/config/skills/qintian-sihua/references/01-trinity.md` 等）；
   - 双轨合参规则与三时辰验盘 SOP 见 [`references/dual-verification.md`](./references/dual-verification.md)；
+  - 从紫微命盘反推农历出生日期 SOP 见 [`references/reverse-date-deduction.md`](./references/reverse-date-deduction.md)（内置脚本 [`scripts/reverse_ziwei_date.js`](./scripts/reverse_ziwei_date.js)）；
   - 完整示范案例见 [`references/jensen-huang-case.md`](./references/jensen-huang-case.md)。
 
 ---
@@ -40,7 +41,16 @@ tags: [bazi, ziwei-doushu, qintian-sihua, dual-verification, destiny, fortune]
    - 如用户需要看盘图，调用 `render_chart_svg` 输出 4×4 传统钦天四化 SVG 命盘。
 
 3. **若用户附带排盘截图/笔记**：
-   - 将截图中的八字大运起运时间、紫微四化与脚本/MCP 计算结果交叉核对；若有历法/晚子时/流派差异，先标出差异再解读。
+   - **有生辰信息**：将截图中的八字大运起运时间、紫微四化与脚本/MCP 计算结果交叉核对；若有历法/晚子时/流派差异，先标出差异再解读。
+   - **仅有紫微命盘图、无生辰信息（反推农历出生日期）**：加载 [`references/reverse-date-deduction.md`](./references/reverse-date-deduction.md)，先从图中识读「生年四化（禄权科忌）或年干支、本命宫/身宫、五行局、紫微星落宫、左辅/右弼、文昌/文曲（可选性别/大限顺逆）」，然后运行：
+     ```bash
+     /opt/homebrew/bin/node <SKILL_DIR>/scripts/reverse_ziwei_date.js \
+       --sihua 禄:X,权:Y,科:Z,忌:W [--year-gz XX] \
+       --ming 宫支 [--shen 宫支] [--bureau XX局] --ziwei 宫支 \
+       [--zuofu 宫支] [--youbi 宫支] [--wenchang 宫支] [--wenqu 宫支] \
+       [--gender 男|女] [--decadal-dir 顺|逆] --ref-year YYYY --lookback 100
+     ```
+     以当下年份六十甲子干支往前推 100 年定位候选年份，自动反推生月、生时、农历生日（并校验大小月与阳历参考），再用 `ziwei-doushu` MCP 的 `generate_chart` 对最可能的候选生辰做**正向回排核对**，确认无误后再进入双轨解盘。
 
 ---
 
@@ -66,6 +76,16 @@ tags: [bazi, ziwei-doushu, qintian-sihua, dual-verification, destiny, fortune]
 
 ---
 
+### STEP 3.5 — 检索本地 Obsidian `baziwei` 知识库互证（MCP 工具）
+
+已通过 `ziwei-doushu` MCP 集成用户本地 Obsidian 仓库（`OBSIDIAN_VAULT_PATH`，默认 `/Users/davidlu/Desktop/baziwei/baziwei`），涵盖八字（含自测命例）、紫微斗数（钦天门蔡明宏/陈小飞、梁若瑜飞星、中州派老易、十四主星与 282 条「斗数人生」命例）与风水（玄空飞星）：
+1. **按需检索**：调用 `search_notes` 查当前盘面关键格局、星曜组合、飞星技法或相似命例（如 `query: "廉贞 天刑"`、`category: "八字"`、`query: "财库"`）。
+   - **默认流派优先级**：保持 `prioritizeQintian: true`，以 **钦天四化**（`qintian-sihua` + 仓库内钦天门蔡明宏/陈小飞/四化笔记）为主口径；梁若瑜飞星、中州派老易、文墨讲座与网络飞星笔记作为**补充视角**并明确标注出处与流派差异。
+2. **深读关键篇目**：对命中度高的核心笔记，调用 `read_note` 读取全文（支持 `[[双向链接]]` 或相对路径），必要时用 `category: "风水"` 调取玄空飞星笔记。
+3. **只读保护**：检索与引用阶段严禁改动仓库内任何已有笔记。
+
+---
+
 ### STEP 4 — 双轨互证与验盘定盘（加载 `references/dual-verification.md`）
 
 将两轨独立结论放上同一张对照台，按三大级别输出合参：
@@ -83,12 +103,15 @@ tags: [bazi, ziwei-doushu, qintian-sihua, dual-verification, destiny, fortune]
 3. **专题双轨合参**（按用户所问：格局财运 / 事业官非 / 婚姻六亲 / 当下与未来换运拐点，每条注明 `[八字]` `[紫微]` `[双轨互证]`）
 4. **流年节奏与平衡学建议**（顺势而为、进退节奏、心境调试，引自 `qintian-sihua` 平衡学 `12-balance.md`）
 5. **诚实边界声明**
+6. **（可选）归档到 Obsidian**：当用户要求保存解盘结果时，先调用 `render_chart_svg` 获取命盘 SVG，再调用 `save_analysis_note` 将报告正文 + SVG 一并写入仓库 `双轨解盘/` 目录（SVG 自动存入 `_assets/双轨解盘/` 并以 `![[...]]` 内嵌，引用过的笔记通过 `references` 自动挂为 `[[双向链接]]`）。**严格只新增文件，绝不修改或覆盖已有笔记。**
 
 ---
 
 ## 铁律与边界（必须守）
 
-- **严禁心算排盘**：八字必须跑 `scripts/bazi_calc.js`，紫微必须调 `ziwei-doushu` MCP。
+- **严禁心算排盘**：八字必须跑 `scripts/bazi_calc.js`，紫微必须调 `ziwei-doushu` MCP；由命盘图反推农历生辰必须跑 `scripts/reverse_ziwei_date.js` 并以 `generate_chart` 正向回排复核。
+- **严禁改动已有笔记**：操作 Obsidian 仓库时仅允许 `search_notes` / `read_note` 只读检索，以及 `save_analysis_note` **新增**解盘报告与 SVG；绝不覆盖、修改或重排原有笔记。
+- **流派默认优先级**：紫微解读默认以**钦天四化**为主，梁若瑜飞星/中州派/网络飞星笔记仅作补充对照，出现口径分歧时必须如实标出流派来源。
 - **严禁混淆四墓库**：辰=水库、未=木库、戌=火库、丑=金库，十神库名必须按日主五行生克严格推导，不可把“金库（丑）”一律当“财库”。
 - **严禁宿命恐吓与单一归因**：不因“身弱”“化忌”“换坏大运”直接一棒打死，必须结合强根、六内六外、后续救驾流年给出辩证与平衡学建议。
 - **反确认偏差**：验盘或解名人盘时，必须指出出生时辰是否来自公开实证，并诚实保留 1–2 处盘面张力点。
